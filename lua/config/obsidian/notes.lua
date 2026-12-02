@@ -36,7 +36,6 @@ local function create_oncall_ticket(title, description)
     "--description-format", "markdown",
     "--labels", oncall_ticket.label,
     "--assignee", "me",
-    "--reporter", "me",
     "-o", "json",
   }
   local res = vim
