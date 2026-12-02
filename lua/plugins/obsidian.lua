@@ -40,6 +40,13 @@ local keys = {
     desc = "Find Obsidian note by name",
   },
   {
+    "<leader>osa",
+    function()
+      require("config.obsidian.find").pick()
+    end,
+    desc = "Find Obsidian note by alias or ticket",
+  },
+  {
     "<leader>oo",
     "<cmd> Obsidian open <CR>",
     desc = "Open current file in Obsidian",
