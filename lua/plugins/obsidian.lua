@@ -58,7 +58,9 @@ local keys = {
   },
   {
     "<leader>ob",
-    "<cmd> Obsidian backlinks <CR>",
+    function()
+      require("config.obsidian.backlinks").pick()
+    end,
     desc = "Open backlinks of current note",
   },
   new_note_key("<leader>ot", "WorkOncallTask", "Create new OnCall Work Task"),
