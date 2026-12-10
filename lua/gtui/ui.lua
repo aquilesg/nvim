@@ -212,6 +212,7 @@ function M.query_tab(opts)
     end
   end
   function t.set_query(text)
+    text = vim.trim((text:gsub("%s*\r?\n%s*", " ")))
     vim.api.nvim_buf_set_lines(t.prompt_buf, 0, -1, false, { text })
     placeholder()
   end
