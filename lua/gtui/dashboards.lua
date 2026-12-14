@@ -119,12 +119,13 @@ local function flatten(panels, out)
   return out
 end
 
-function M.load_grafana(ref, cb)
+function M.load_grafana(ref, cb, cluster)
   local uid, overrides = parse_ref(ref)
+  cluster = http.cluster_for_url(vim.trim(ref)) or cluster or config.grafanas[1]
   if not uid then
     return cb "no dashboard uid in that reference"
   end
-  http.grafana("/api/dashboards/uid/" .. uid, nil, function(err, d)
+  http.grafana(cluster, "/api/dashboards/uid/" .. uid, nil, function(err, d)
     if err then
       return cb(err)
     end
@@ -585,13 +586,13 @@ end
 
 -- picker
 
-local function open_remote(ref)
+local function open_remote(ref, cluster)
   M.load_grafana(ref, function(err, dash)
     if err then
       return vim.notify(err, vim.log.levels.ERROR)
     end
     M.show(dash)
-  end)
+  end, cluster)
 end
 
 local function preview_dash(dash)
@@ -616,31 +617,45 @@ end
 
 local cache = { at = 0 }
 
--- cb(items) with every Grafana dashboard; empty without a token or on error
-local function remote_items(cb)
-  if not config.grafana_token then
-    return cb {}
-  end
-  if cache.items and os.time() - cache.at < 600 then
-    return cb(cache.items)
-  end
-  vim.notify "loading Grafana dashboards..."
-  http.grafana("/api/search", { { "type", "dash-db" }, { "limit", 5000 } }, function(err, found)
+local function search_cluster(c, cb)
+  http.grafana(c, "/api/search", { { "type", "dash-db" }, { "limit", 5000 } }, function(err, found)
     if err then
-      vim.notify("Grafana search failed: " .. err, vim.log.levels.ERROR)
+      vim.notify(("Grafana search failed (%s): %s"):format(c.name, err), vim.log.levels.ERROR)
       return cb {}
     end
     local items = {}
     for _, d in ipairs(found) do
       local folder, tags = d.folderTitle or "General", d.tags or {}
       items[#items + 1] = {
-        kind = "remote", uid = d.uid, folder = folder, title = d.title, tags = tags, url = d.url,
-        label = ("%s / %s%s"):format(folder, d.title, #tags > 0 and ("  #" .. table.concat(tags, " #")) or ""),
+        kind = "remote", cluster = c, uid = d.uid, folder = folder, title = d.title, tags = tags, url = d.url,
+        label = ("[%s] %s / %s%s"):format(c.name, folder, d.title, #tags > 0 and ("  #" .. table.concat(tags, " #")) or ""),
       }
     end
-    cache = { at = os.time(), items = items }
     cb(items)
   end)
+end
+
+-- cb(items) with every dashboard from every cluster that has a token; failed clusters add nothing
+local function remote_items(cb)
+  local clusters = vim.tbl_filter(function(c) return c.token end, config.grafanas)
+  if #clusters == 0 then
+    return cb {}
+  end
+  if cache.items and os.time() - cache.at < 600 then
+    return cb(cache.items)
+  end
+  vim.notify "loading Grafana dashboards..."
+  local all, pending = {}, #clusters
+  for _, c in ipairs(clusters) do
+    search_cluster(c, function(items)
+      vim.list_extend(all, items)
+      pending = pending - 1
+      if pending == 0 then
+        cache = { at = os.time(), items = all }
+        cb(all)
+      end
+    end)
+  end
 end
 
 function M.open()
@@ -654,10 +669,11 @@ function M.open()
       prompt = "gtui dashboards (paste a Grafana URL + Enter to open it)",
       format = function(i) return i.label end,
       on_url = function(url)
-        if config.grafana_token then
-          open_remote(url)
+        local c = http.cluster_for_url(url)
+        if c and c.token then
+          open_remote(url, c)
         else
-          vim.notify("set GRAFANA_API_KEY to open Grafana dashboards", vim.log.levels.WARN)
+          vim.notify("no Grafana token configured for that host", vim.log.levels.WARN)
         end
       end,
       preview = function(i)
@@ -667,7 +683,7 @@ function M.open()
             "- folder: " .. i.folder,
             "- uid: " .. i.uid,
             "- tags: " .. table.concat(i.tags, ", "),
-            "- " .. config.grafana .. (i.url or ""),
+            "- " .. i.cluster.url .. (i.url or ""),
           }
         end
         local ok, dash = pcall(M.load_local, i.name)
@@ -678,7 +694,7 @@ function M.open()
         return
       end
       if item.kind == "remote" then
-        return open_remote(item.uid)
+        return open_remote(item.uid, item.cluster)
       end
       local ok, dash = pcall(M.load_local, item.name)
       if not ok then

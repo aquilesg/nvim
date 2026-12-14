@@ -6,8 +6,19 @@ return {
   mimir = env.GTUI_MIMIR or ("https://grafana-mimir." .. host .. "/prometheus"),
   tempo = env.GTUI_TEMPO or ("https://grafana-tempo." .. host),
   loki_tenant = env.GTUI_LOKI_TENANT or "tenant-general",
-  grafana = env.GRAFANA_URL or "https://grafana.includedhealth.com",
-  grafana_token = env.GRAFANA_API_KEY,
+  grafanas = (function()
+    local list = {}
+    local main = { name = "main", url = env.GRAFANA_URL or "https://grafana.includedhealth.com", token = env.GRAFANA_API_KEY }
+    list[#list + 1] = main
+    if env.GRAFANA_SHARED_API_KEY then
+      list[#list + 1] = {
+        name = "shared",
+        url = env.GRAFANA_SHARED_URL or "https://grafana.shared.includedhealth.com",
+        token = env.GRAFANA_SHARED_API_KEY,
+      }
+    end
+    return list
+  end)(),
 
   envs = { "production", "uat", "integration3" },
   env_vars = { "environment", "env", "tng_environment" },

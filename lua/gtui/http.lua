@@ -127,8 +127,18 @@ function M.instant(ds, expr, at, cb)
   end)
 end
 
-function M.grafana(path, params, cb)
-  M.get(config.grafana .. path, params, { "Authorization: Bearer " .. tostring(config.grafana_token) }, cb)
+function M.grafana(cluster, path, params, cb)
+  M.get(cluster.url .. path, params, { "Authorization: Bearer " .. tostring(cluster.token) }, cb)
+end
+
+-- cluster whose host matches the URL, else nil
+function M.cluster_for_url(url)
+  local host = url:match "^https?://([^/]+)"
+  for _, c in ipairs(config.grafanas) do
+    if host and c.url:match "^https?://([^/]+)" == host then
+      return c
+    end
+  end
 end
 
 return M
