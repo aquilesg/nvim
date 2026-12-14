@@ -14,3 +14,17 @@ map("n", "<leader>im", function()
   local disable = "<!-- markdownlint-disable-next-line -->"
   vim.api.nvim_buf_set_lines(0, line, line, false, { disable })
 end, { desc = "Create disabled markdown lint section" })
+
+map(
+  "n",
+  "<leader>jj",
+  "<cmd> Noice dismiss <CR>",
+  { desc = "Dismiss Noice notification" }
+)
+map(
+  "n",
+  "<leader>jk",
+  ":nohlsearch<CR>",
+  { silent = true, desc = "Clear search highlight" }
+)
+map("n", "<leader>x", "<cmd> bd <CR>", { desc = "Close current buffer" })
