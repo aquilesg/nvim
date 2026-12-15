@@ -392,8 +392,19 @@ local function auto_start(buf)
   end, true)
 end
 
+-- scope.nvim unlists a tab's buffers when another tab opens, so count loaded
+-- notes whether or not they are listed.
+local function note_open()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) and is_task_note(buf) then
+      return true
+    end
+  end
+  return false
+end
+
 local function auto_stop()
-  if auto_started and #note_buffers() == 0 then
+  if auto_started and not note_open() then
     auto_started = false
     run_action "stop"
   end
