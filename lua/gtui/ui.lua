@@ -198,6 +198,7 @@ function M.query_tab(opts)
   if opts.lang then pcall(vim.treesitter.start, t.prompt_buf, opts.lang) end
   if opts.ds then
     vim.b[t.prompt_buf].gtui_ds = opts.ds
+    state.discover_envs()
     require("gtui.complete").prefetch(opts.ds)
   end
 

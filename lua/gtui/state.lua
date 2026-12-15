@@ -7,6 +7,8 @@ local M = {
   range_i = config.default_range,
   stack = {},
   listeners = {},
+  discovered = {},
+  discovering = {},
 }
 M.range = timerange.new("now-" .. config.ranges[M.range_i][1])
 
@@ -25,7 +27,51 @@ function M.backend()
 end
 
 function M.envs()
-  return config.envs[M.backend()]
+  return M.discovered[M.backend()] or config.envs[M.backend()]
+end
+
+local function order_envs(found, preferred)
+  local rank = {}
+  for i, e in ipairs(preferred) do
+    rank[e] = i
+  end
+  table.sort(found, function(a, b)
+    local ra, rb = rank[a] or math.huge, rank[b] or math.huge
+    if ra ~= rb then
+      return ra < rb
+    end
+    return a < b
+  end)
+  return found
+end
+
+-- fills M.discovered[backend] from the loki env label values; config.envs is the fallback and ordering hint
+function M.discover_envs()
+  local backend = M.backend()
+  if M.discovered[backend] or M.discovering[backend] then
+    return
+  end
+  local http = require "gtui.http"
+  local base, headers, berr = http.prom "loki"
+  if berr then
+    return
+  end
+  M.discovering[backend] = true
+  local now = os.time()
+  http.get(base .. "/label/" .. M.env_label() .. "/values", {
+    { "start", (now - 86400) .. "000000000" }, { "end", now .. "000000000" },
+  }, headers, function(err, d)
+    M.discovering[backend] = nil
+    if err or not d.data or #d.data == 0 then
+      return
+    end
+    local current = M.env()
+    M.discovered[backend] = order_envs(vim.deepcopy(d.data), config.envs[backend])
+    if backend == M.backend() then
+      M.env_i = vim.tbl_contains(M.discovered[backend], current) and vim.fn.index(M.discovered[backend], current) + 1 or 1
+      changed()
+    end
+  end)
 end
 
 function M.env_label()
@@ -89,6 +135,7 @@ end
 function M.cycle_backend()
   M.backend_i = M.backend_i % #config.backends + 1
   M.env_i = 1
+  M.discover_envs()
   changed()
 end
 

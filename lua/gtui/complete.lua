@@ -109,8 +109,12 @@ function M:get_completions(ctx, callback)
     callback { items = items, is_incomplete_forward = false, is_incomplete_backward = false }
   end
 
-  local open = before:match "^.*(){"
-  local close = before:match "^.*()}"
+  local function blank(m)
+    return (" "):rep(#m)
+  end
+  local braces = before:gsub("%${[%w_:]*}?", blank)
+  local open = braces:match "^.*(){"
+  local close = braces:match "^.*()}"
   if open and (not close or close < open) then
     local inside = before:sub(open + 1)
     local label = inside:match '([%a_][%w_]*)%s*[=!~]+%s*"[^"]*$'
