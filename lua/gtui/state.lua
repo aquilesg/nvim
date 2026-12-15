@@ -2,6 +2,7 @@ local config = require "gtui.config"
 local timerange = require "gtui.timerange"
 
 local M = {
+  backend_i = 1,
   env_i = 1,
   range_i = config.default_range,
   stack = {},
@@ -19,8 +20,20 @@ function M.on_change(fn)
   table.insert(M.listeners, fn)
 end
 
+function M.backend()
+  return config.backends[M.backend_i]
+end
+
+function M.envs()
+  return config.envs[M.backend()]
+end
+
+function M.env_label()
+  return config.env_label[M.backend()]
+end
+
 function M.env()
-  return config.envs[M.env_i]
+  return M.envs()[M.env_i]
 end
 
 function M.window()
@@ -69,7 +82,13 @@ function M.undo_range()
 end
 
 function M.cycle_env()
-  M.env_i = M.env_i % #config.envs + 1
+  M.env_i = M.env_i % #M.envs() + 1
+  changed()
+end
+
+function M.cycle_backend()
+  M.backend_i = M.backend_i % #config.backends + 1
+  M.env_i = 1
   changed()
 end
 

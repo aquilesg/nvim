@@ -39,6 +39,7 @@ local function bar_text(win)
   local parts = {
     "%#GtuiBarTitle# ▌ ", esc(var "gtui_title"), " ",
     "%#GtuiBar# ",
+    "%#GtuiBarDim# ", state.backend(), " ",
     ENV_SRC[env] and ("%#GtuiEnv" .. env .. "# ") or "%#GtuiBar# ", esc(env), " ",
     "%#GtuiBar#  ", esc(state.range:label()),
   }
@@ -136,6 +137,7 @@ function M.common_maps(buf, refresh)
   end
   map("<localleader>r", refresh, "refresh")
   map("<localleader>e", act(state.cycle_env), "cycle environment")
+  map("<localleader>b", act(state.cycle_backend), "toggle aws/gcp backend")
   map("<localleader>]", act(function() state.cycle_preset(1) end), "next range preset")
   map("<localleader>[", act(function() state.cycle_preset(-1) end), "previous range preset")
   map("<localleader>u", act(state.undo_range), "undo range")

@@ -24,15 +24,11 @@ local function window()
   return now - 3600, now
 end
 
-local function base(ds)
-  return ds == "loki" and (config.loki .. "/loki/api/v1") or (config.mimir .. "/api/v1")
-end
-
 -- cached async list; cb(items) fires once fetched. match is a series selector (promql) or stream selector (loki)
 local function fetch(ds, path, match, cb)
   local env = state.env()
-  local scope = ('{tng_environment="%s"}'):format(env)
-  local key = table.concat({ ds, env, path, match or "" }, "|")
+  local scope = ('{%s="%s"}'):format(state.env_label(), env)
+  local key = table.concat({ state.backend(), ds, env, path, match or "" }, "|")
   local hit = cache[key]
   if hit then
     if hit.items then
@@ -50,7 +46,13 @@ local function fetch(ds, path, match, cb)
   else
     table.insert(params, { "match[]", match or scope })
   end
-  http.get(base(ds) .. path, params, nil, function(err, d)
+  local base, headers, berr = http.prom(ds)
+  if berr then
+    cache[key] = nil
+    entry.items = {}
+    return cb(entry.items)
+  end
+  http.get(base .. path, params, headers, function(err, d)
     if err or not d.data then
       cache[key] = nil
       d = { data = {} }
@@ -116,7 +118,7 @@ function M:get_completions(ctx, callback)
     if ds == "mimir" then
       local metric = before:sub(1, open - 1):match "([%a_:][%w_:]*)%s*$"
       if metric then
-        selector = ('%s{tng_environment="%s"}'):format(metric, state.env())
+        selector = ('%s{%s="%s"}'):format(metric, state.env_label(), state.env())
       end
     end
     if label then

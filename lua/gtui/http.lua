@@ -1,4 +1,5 @@
 local config = require "gtui.config"
+local state = require "gtui.state"
 
 local M = {}
 
@@ -40,10 +41,14 @@ end
 
 -- rows ascending by time: { ts = "<ns string>", stream = {..}, line = "..." }
 function M.loki_logs(query, start_ns, end_ns, limit, cb)
-  M.get(config.loki .. "/loki/api/v1/query_range", {
+  local base, headers, berr = M.prom "loki"
+  if berr then
+    return cb(berr)
+  end
+  M.get(base .. "/query_range", {
     { "query", query }, { "start", fmt_ns(start_ns) }, { "end", fmt_ns(end_ns) },
     { "limit", limit or 500 }, { "direction", "backward" },
-  }, nil, function(err, d)
+  }, headers, function(err, d)
     if err then
       return cb(err)
     end
@@ -63,7 +68,25 @@ function M.loki_logs(query, start_ns, end_ns, limit, cb)
   end)
 end
 
-local function prom_base(ds)
+local function gcp_cluster()
+  for _, c in ipairs(config.grafanas) do
+    if c.name == "shared" then
+      return c
+    end
+  end
+end
+
+-- base url and headers for the loki or mimir api on the active backend
+function M.prom(ds)
+  if state.backend() == "gcp" then
+    local c = gcp_cluster()
+    if not c then
+      return nil, nil, "gcp needs GRAFANA_GCP_API_KEY"
+    end
+    local uid = ds == "loki" and config.gcp.loki_uid or config.gcp.mimir_uid
+    local api = ds == "loki" and "/loki/api/v1" or "/api/v1"
+    return c.url .. "/api/datasources/proxy/uid/" .. uid .. api, { "Authorization: Bearer " .. c.token }
+  end
   return ds == "loki" and (config.loki .. "/loki/api/v1") or (config.mimir .. "/api/v1")
 end
 
@@ -93,9 +116,13 @@ function M.series(ds, expr, start, stop, cb)
   if ds == "loki" then
     from, to = fmt_ns(start * 1e9), fmt_ns(stop * 1e9)
   end
-  M.get(prom_base(ds) .. "/query_range", {
+  local base, headers, berr = M.prom(ds)
+  if berr then
+    return cb(berr)
+  end
+  M.get(base .. "/query_range", {
     { "query", expr }, { "start", from }, { "end", to }, { "step", step },
-  }, nil, function(err, d)
+  }, headers, function(err, d)
     if err then
       return cb(err)
     end
@@ -113,9 +140,13 @@ end
 
 -- cb(err, { { metric = {..}, value = number }, ... })
 function M.instant(ds, expr, at, cb)
-  M.get(prom_base(ds) .. "/query", {
+  local base, headers, berr = M.prom(ds)
+  if berr then
+    return cb(berr)
+  end
+  M.get(base .. "/query", {
     { "query", expr }, { "time", ds == "loki" and fmt_ns(at * 1e9) or string.format("%.3f", at) },
-  }, nil, function(err, d)
+  }, headers, function(err, d)
     if err then
       return cb(err)
     end
