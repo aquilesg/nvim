@@ -132,7 +132,10 @@ end
 ---@return table[]
 local function build_columns(notes)
   local st = vault.status
-  local hidden = { [st.complete:lower()] = true, [st.abandoned:lower()] = true }
+  local hidden = {
+    [st.complete:lower()] = true,
+    [st.wont_do:lower()] = true,
+  }
   local cols, by_status = {}, {}
   for _, name in ipairs(vault.board_statuses) do
     local col = { name = name, cards = {} }
@@ -192,7 +195,7 @@ end
 local function open_board(title, notes)
   local groups = group_notes(notes)
   if #groups == 0 then
-    vim.notify("No notes to show (all completed or abandoned)", vim.log.levels.INFO)
+    vim.notify("No notes to show (all completed or won't do)", vim.log.levels.INFO)
     return
   end
 

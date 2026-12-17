@@ -7,6 +7,10 @@ local function notes()
   return require "config.obsidian.notes"
 end
 
+local function sync_jira(note_status)
+  require("config.obsidian.jira_sync").sync(note_status)
+end
+
 local function properties()
   return require "config.obsidian.properties"
 end
@@ -117,6 +121,7 @@ local keys = {
     function()
       local p = properties()
       p.update(p.for_mark_complete(vault.current_note_path()))
+      sync_jira(status.complete)
     end,
     desc = "Mark complete",
   },
@@ -125,18 +130,20 @@ local keys = {
     function()
       local p = properties()
       p.update(p.for_mark_in_progress(vault.current_note_path()))
+      sync_jira(status.in_progress)
     end,
     desc = "Mark document in progress",
   },
   {
-    "<leader>oma",
+    "<leader>omw",
     function()
       local p = properties()
       p.update(
-        p.for_mark_complete(vault.current_note_path(), status.abandoned)
+        p.for_mark_complete(vault.current_note_path(), status.wont_do)
       )
+      sync_jira(status.wont_do)
     end,
-    desc = "Mark document abandoned",
+    desc = "Mark document won't do",
   },
   {
     "<leader>omp",
@@ -156,6 +163,7 @@ local keys = {
       }, function(response)
         local p = properties()
         p.update(p.for_mark_blocked(vault.current_note_path(), response))
+        sync_jira(status.blocked)
       end)
     end,
     desc = "Mark document blocked",

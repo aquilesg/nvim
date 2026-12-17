@@ -38,11 +38,20 @@ M.status = {
   in_progress = "In Progress",
   in_review = "In Review",
   review_complete = "Review Complete",
-  abandoned = "Abandoned",
+  wont_do = "Won't Do",
   paused = "Paused",
   draft = "Draft",
   complete = "Completed",
   blocked = "Blocked",
+}
+
+-- Jira statuses (any one of) to move the ticket to per note status. Tasks use
+-- Done, epics and initiatives use Completed.
+M.jira_transitions = {
+  [M.status.in_progress] = { "In Progress" },
+  [M.status.complete] = { "Done", "Completed" },
+  [M.status.wont_do] = { "Won't Do" },
+  [M.status.blocked] = { "Blocked" },
 }
 
 -- Kanban column order.
