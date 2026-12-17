@@ -241,7 +241,7 @@ return {
       -- contexts, ...); let the templates and the Obsidian CLI own it rather
       -- than having obsidian.nvim rewrite id/aliases/tags on every write.
       frontmatter = { enabled = false },
-      -- markdown.nvim already renders notes, and lualine owns the statusline.
+      -- render-markdown.nvim already renders notes, and lualine owns the statusline.
       ui = { enable = false },
       footer = { enabled = false },
       statusline = { enabled = false },

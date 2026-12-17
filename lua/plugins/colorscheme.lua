@@ -34,7 +34,7 @@ local reload_ui = function(_)
   -- Reload UI Plugins
   local lazy = require "lazy"
   local ui_plugins = {
-    "markdown.nvim",
+    "render-markdown.nvim",
     "bufferline.nvim",
   }
 

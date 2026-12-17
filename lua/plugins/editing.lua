@@ -10,9 +10,4 @@ return {
     cmd = { "EasyTablesCreateNew", "EasyTablesImportThisTable" },
     opts = {},
   },
-  {
-    "numToStr/Comment.nvim",
-    event = "VeryLazy",
-    opts = {},
-  },
 }

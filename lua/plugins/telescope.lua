@@ -55,6 +55,20 @@ return {
       desc = "Find Words",
     },
     {
+      "<leader>C",
+      function()
+        require("telescope.builtin").colorscheme { enable_preview = true }
+      end,
+      desc = "Colorschemes",
+    },
+    {
+      "<leader>go",
+      function()
+        require("telescope.builtin").lsp_document_symbols()
+      end,
+      desc = "LSP Symbols",
+    },
+    {
       "<leader>gs",
       function()
         require("telescope.builtin").git_status()

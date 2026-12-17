@@ -10,20 +10,6 @@ return {
       desc = "Open Lazy git",
     },
     {
-      "<leader>C",
-      function()
-        require("snacks").picker.colorschemes()
-      end,
-      desc = "Colorschemes",
-    },
-    {
-      "<leader>go",
-      function()
-        require("snacks").picker.lsp_symbols()
-      end,
-      desc = "LSP Symbols",
-    },
-    {
       "<leader>gp",
       function()
         Snacks.picker.gh_pr()

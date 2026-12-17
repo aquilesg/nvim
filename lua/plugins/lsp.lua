@@ -178,9 +178,9 @@ autocmd({ "BufRead", "BufNewFile" }, {
 
 return {
   {
-    "williamboman/mason-lspconfig.nvim",
+    "mason-org/mason-lspconfig.nvim",
     dependencies = {
-      { "williamboman/mason.nvim", opts = {} },
+      { "mason-org/mason.nvim", opts = {} },
       { "neovim/nvim-lspconfig" },
     },
     event = { "BufReadPre", "BufNewFile" },
@@ -205,12 +205,12 @@ return {
       vim.lsp.config("dockerls", {
         on_attach = function(client, bufnr)
           client.server_capabilities.documentFormattingProvider = false
-          on_attach()
+          on_attach(client, bufnr)
         end,
       })
       vim.lsp.config("marksman", {
         on_attach = function(client, bufnr)
-          on_attach()
+          on_attach(client, bufnr)
         end,
       })
       -- `xcrun` is macOS-only and runs synchronously here, so keep it off the
